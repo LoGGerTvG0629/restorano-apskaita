@@ -122,6 +122,67 @@ bool getData(const string &failas, vector<menuItemType> &menuList)
     return true;
 }
 
+// ---------- showMenu ----------
+
+// Isveda pusryciu meniu ir paaiskina, kaip pasirinkti patiekalus.
+void showMenu(const vector<menuItemType> &menuList)
+{
+    cout << "Sveiki atvykę į restoraną „Saulėtas rytas“\n\n";
+    cout << "PUSRYČIŲ MENIU\n";
+    cout << fixed << setprecision(2);
+    for (int i = 0; i < (int)menuList.size(); i++)
+    {
+        cout << setw(2) << i + 1 << ". " << papildyti(menuList[i].menuItem, 38)
+             << setw(6) << menuList[i].menuPrice << "€\n";
+    }
+    cout << "\nKaip užsisakyti:\n"
+         << "  įveskite patiekalo numerį (1-" << menuList.size() << "), tada porcijų skaičių.\n"
+         << "  Tą patį patiekalą galima pasirinkti kelis kartus - porcijos susumuojamos.\n"
+         << "  Įveskite 0, kai baigsite užsakymą.\n\n";
+}
+
+// ---------- Uzsakymo ivedimas ----------
+
+// Leidzia pasirinkti patiekalus ir porcijas. porcijos[i] - kiek porciju uzsakyta i-ojo patiekalo.
+// Neteisinga ivestis kartojama, uzsakymas tuo metu nekeiciamas.
+void takeOrder(const vector<menuItemType> &menuList, vector<int> &porcijos)
+{
+    int n = menuList.size();
+    while (true)
+    {
+        int nr;
+        cout << "Patiekalo numeris (1-" << n << ", 0 - baigti): ";
+        if (!ivesti_skaiciu(nr)) return;
+        if (nr == 0) return;
+        if (nr < 1 || nr > n)
+        {
+            cout << "Neteisingas patiekalo numeris. Leistina: nuo 1 iki " << n
+                 << " arba 0 užsakymui baigti.\n";
+            continue;
+        }
+
+        int kiek;
+        while (true)
+        {
+            cout << "Porcijų skaičius patiekalui „" << menuList[nr - 1].menuItem
+                 << "“ (1-" << MAX_PORCIJU << "): ";
+            if (!ivesti_skaiciu(kiek)) return;
+            if (kiek >= 1 && kiek <= MAX_PORCIJU) break;
+            cout << "Neteisingas porcijų skaičius. Leistina: nuo 1 iki " << MAX_PORCIJU << ".\n";
+        }
+
+        if (porcijos[nr - 1] + kiek > MAX_PORCIJU)
+        {
+            cout << "Iš viso vieno patiekalo galima užsakyti ne daugiau kaip " << MAX_PORCIJU
+                 << " porcijų. Užsakymas nepakeistas.\n";
+            continue;
+        }
+        porcijos[nr - 1] += kiek;
+        cout << "Pridėta: " << kiek << " x " << menuList[nr - 1].menuItem
+             << " (iš viso " << porcijos[nr - 1] << ")\n";
+    }
+}
+
 int main()
 {
 #ifdef _WIN32
@@ -135,8 +196,14 @@ int main()
         return 1;
     }
 
-    cout << "Nuskaityta patiekalu: " << menuList.size() << "\n";
-    for (int i = 0; i < (int)menuList.size(); i++)
-        cout << menuList[i].menuItem << " - " << menuList[i].menuPrice << "\n";
+    showMenu(menuList);
+
+    vector<int> porcijos(menuList.size(), 0);   // kiekvieno patiekalo porciju skaicius
+    takeOrder(menuList, porcijos);
+
+    cout << "\nUzsakyta:\n";
+    for (int i = 0; i < (int)porcijos.size(); i++)
+        if (porcijos[i] > 0)
+            cout << porcijos[i] << " x " << menuList[i].menuItem << "\n";
     return 0;
 }
