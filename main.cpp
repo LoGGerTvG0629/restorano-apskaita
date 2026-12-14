@@ -183,6 +183,56 @@ void takeOrder(const vector<menuItemType> &menuList, vector<int> &porcijos)
     }
 }
 
+// ---------- printCheck ----------
+
+// Apskaiciuoja tarpine suma, PVM ir galutine suma, isveda saskaita i ekrana
+// ir iraso ta pacia saskaita i faila. Grazina true, jei failas irasytas.
+bool printCheck(const vector<menuItemType> &menuList, const vector<int> &porcijos,
+                const string &failas)
+{
+    // Saskaita pirmiausia suformuojama vienoje vietoje, tada ta pati
+    // isvedama i ekrana ir irasoma i faila - todel jos tikrai sutampa.
+    stringstream saskaita;
+    saskaita << fixed << setprecision(2);
+    saskaita << "Sveiki atvykę į restoraną „Saulėtas rytas“\n\n";
+
+    double tarpine = 0;
+    for (int i = 0; i < (int)menuList.size(); i++)
+    {
+        if (porcijos[i] == 0) continue;
+        double eilutes_suma = porcijos[i] * menuList[i].menuPrice;
+        tarpine += eilutes_suma;
+        saskaita << left << setw(3) << porcijos[i] << right
+                 << papildyti(menuList[i].menuItem, 38) << setw(6) << eilutes_suma << "€\n";
+    }
+
+    double mokesciai = apvalinti(tarpine * PVM);
+    double galutine = tarpine + mokesciai;
+
+    saskaita << "\n"
+             << papildyti("Tarpinė suma", 41) << setw(6) << tarpine << "€\n"
+             << papildyti("Mokesčiai (21%)", 41) << setw(6) << mokesciai << "€\n"
+             << papildyti("Galutinė suma", 41) << setw(6) << galutine << "€\n";
+
+    cout << "\n" << saskaita.str();
+
+    ofstream fr(failas);
+    if (!fr.is_open())
+    {
+        cout << "\nKLAIDA: nepavyko atverti failo \"" << failas << "\" rašymui.\n";
+        return false;
+    }
+    fr << saskaita.str();
+    fr.close();
+    if (fr.fail())
+    {
+        cout << "\nKLAIDA: nepavyko įrašyti sąskaitos į failą \"" << failas << "\".\n";
+        return false;
+    }
+    cout << "\nSąskaita išsaugota faile " << failas << "\n";
+    return true;
+}
+
 int main()
 {
 #ifdef _WIN32
@@ -201,9 +251,16 @@ int main()
     vector<int> porcijos(menuList.size(), 0);   // kiekvieno patiekalo porciju skaicius
     takeOrder(menuList, porcijos);
 
-    cout << "\nUzsakyta:\n";
+    bool uzsakyta = false;
     for (int i = 0; i < (int)porcijos.size(); i++)
-        if (porcijos[i] > 0)
-            cout << porcijos[i] << " x " << menuList[i].menuItem << "\n";
+        if (porcijos[i] > 0) uzsakyta = true;
+
+    if (!uzsakyta)
+    {
+        cout << "\nNepasirinktas nė vienas patiekalas - sąskaita neformuojama.\n";
+        return 0;
+    }
+
+    printCheck(menuList, porcijos, "receipt.txt");
     return 0;
 }
